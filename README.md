@@ -23,7 +23,9 @@ Launch **AutoColourClicker.exe**. The app starts stopped.
 
 | Setting | Behaviour |
 | --- | --- |
-| Smooth movement (default) | The pointer accelerates and slows down over the selected travel time, then waits about 60 ms before clicking. |
+| Smooth movement (default) | The pointer accelerates and slows down over the selected travel time, then waits at the target before clicking. |
+| Send mouse events (default) | Sends relative Windows mouse movement events during travel, with an absolute correction if needed. Turn this off for the original cursor positioning method. |
+| Hover time | Wait 0–3000 ms after arrival before clicking (default 200 ms). Moving away during this wait cancels the click and stops scanning. |
 | Travel time | Choose 100â€“3000 ms. The default is 300 ms. |
 | Smooth movement off | Move directly to the pixel and act immediately. |
 | Cooldown | Minimum wait after each completed action before starting another. |
@@ -31,6 +33,12 @@ Launch **AutoColourClicker.exe**. The app starts stopped.
 Press the global shortcut during movement to cancel the pending click. The pointer stays where it stopped. **Detect only** never moves the pointer.
 
 The destination is fixed when the scan finds a match. If the target moves or disappears during travel, the click can land on whatever occupies that spot. Use shorter travel times for changing screens. Apps that block synthetic input may still ignore clicks.
+
+### If a target only responds after hovering
+
+Choose **Move pointer** first, enable **Smooth movement** and **Send mouse events**, and set travel time to 300 ms. Focus the target window and use the global shortcut to start scanning. Check whether the target highlights. Stop scanning before changing settings.
+
+If the highlight appears, choose **Left click** and try 200–400 ms of hover time. Keep the window focused and the pointer unlocked. If the target never highlights, adding a longer delay alone may not help. The application may ignore simulated mouse events.
 
 ## Matching
 
