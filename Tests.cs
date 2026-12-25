@@ -21,6 +21,9 @@ class Tests
             Check(Scanner.Find(image, target, 4) == new Point(8, 4));
             Check(Scanner.Find(image, target, 5) == new Point(4, 2));
         }
+        Check(Desktop.Step(0)==0 && Desktop.Step(-1)==-1 && Desktop.Step(600)==96);
+        for(int i=0;i<3840;i++)
+            Check(Desktop.Normalise(i,3840)*3840/65536==i);
         var start = new Point(100, -80);
         var end = new Point(-100, 40);
         Check(Desktop.Interpolate(start,end,0,300)==start);

@@ -45,6 +45,41 @@ static class Desktop
                          start.Y + (int)Math.Round((end.Y - start.Y) * eased));
     }
 
+    // Windows can scale relative input according to pointer speed and acceleration.
+    // Recompute the remaining distance from the live cursor on each timer tick.
+    internal static int Step(int distance)
+    {
+        return Math.Sign(distance) * Math.Min(96, (Math.Abs(distance)+1)/2);
+    }
+
+    internal static int Normalise(int pixel, int extent)
+    {
+        return (int)(((long)pixel*65536 + 32768) / extent);
+    }
+
+    public static void SendMovement(Point point, bool exact)
+    {
+        const uint MoveFlag = 1, NoCoalesce = 0x2000, VirtualDesk = 0x4000, Absolute = 0x8000;
+        var input = new Input();
+        input.mouse.flags = MoveFlag | NoCoalesce;
+        if (exact)
+        {
+            Rectangle screen = SystemInformation.VirtualScreen;
+            input.mouse.flags |= VirtualDesk | Absolute;
+            input.mouse.x = Normalise(point.X-screen.Left,screen.Width);
+            input.mouse.y = Normalise(point.Y-screen.Top,screen.Height);
+        }
+        else
+        {
+            Point current = Cursor.Position;
+            input.mouse.x = Step(point.X-current.X);
+            input.mouse.y = Step(point.Y-current.Y);
+            if (input.mouse.x==0 && input.mouse.y==0) return;
+        }
+        if (SendInput(1,new Input[]{input},InputSize)!=1)
+            throw new Exception("Windows blocked mouse movement.");
+    }
+
     public static void Move(Point point)
     {
         if (!SetCursorPos(point.X, point.Y))
