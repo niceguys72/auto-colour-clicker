@@ -12,6 +12,8 @@ public class Settings
     public int Tolerance, Action;
     public int Delay = 500;
     public bool Repeat;
+    public bool Smooth = true;
+    public int Travel = 300;
     public Keys Shortcut = Keys.F8;
 }
 
@@ -29,9 +31,12 @@ sealed class App : Form
     Panel options, swatch;
     Label status, colour, area, feedback;
     Button toggle, key;
-    NumericUpDown tolerance, delay;
+    NumericUpDown tolerance, delay, travel;
+    Point origin, destination;
+    long started, arrivedAt;
+    bool moving;
     ComboBox action;
-    CheckBox repeat;
+    CheckBox repeat, smooth;
     bool recording, registered, selecting;
     int count;
 
@@ -85,14 +90,14 @@ sealed class App : Form
         MaximizeBox = false;
         AutoScaleMode = AutoScaleMode.None;
         Font = Face(15,false);
-        ClientSize = new Size(480,568);
+        ClientSize = new Size(480,632);
         BackColor = Color.FromArgb(244,246,251);
         ForeColor = ink;
         Caption(this,Text,24,19,330,24,true);
         status = Caption(this,"IDLE",358,20,98,12,true);
         status.TextAlign = ContentAlignment.MiddleCenter;
         status.BackColor = pale;
-        options = Place(this,new Panel {BackColor=Color.White},24,72,432,374);
+        options = Place(this,new Panel {BackColor=Color.White},24,72,432,438);
         Caption(options,"Target colour",18,10,200,14,true);
         swatch = Place(options,new Panel(),20,47,32,32);
         colour = Caption(options,"",62,47,185,16,false);
@@ -110,14 +115,25 @@ sealed class App : Form
         Caption(options,"Cooldown (ms)",274,241,145,14,true);
         delay = Place(options,new NumericUpDown {Minimum=100,Maximum=60000,Increment=100,
             Value=Math.Max(100,Math.Min(60000,s.Delay))},276,273,136,30);
-        Caption(options,"Global toggle key",18,321,222,15,true);
-        key = Press(options,"",236,318,176,delegate {
+        smooth = Place(options,new CheckBox {Text="Smooth movement",Checked=s.Smooth},20,333,230,30);
+        Caption(options,"Travel time (ms)",274,305,150,14,true);
+        travel = Place(options,new NumericUpDown {Minimum=100,Maximum=3000,Increment=50,
+            Value=Math.Max(100,Math.Min(3000,s.Travel))},276,337,136,30);
+        EventHandler updateMovement = delegate {
+            smooth.Enabled=action.SelectedIndex!=4;
+            travel.Enabled=smooth.Enabled && smooth.Checked;
+        };
+        smooth.CheckedChanged += updateMovement;
+        action.SelectedIndexChanged += updateMovement;
+        updateMovement(null,EventArgs.Empty);
+        Caption(options,"Global toggle key",18,385,222,15,true);
+        key = Press(options,"",236,382,176,delegate {
             recording=true;
             key.Text="Press keys…";
             feedback.Text="Press a key or combination. Esc cancels.";
         });
-        feedback = Caption(this,"",24,455,440,14,false);
-        toggle = Press(this,"",24,494,432,Toggle);
+        feedback = Caption(this,"",24,519,440,14,false);
+        toggle = Press(this,"",24,558,432,Toggle);
         toggle.Height=50;
         toggle.Font=Face(17,true);
         toggle.ForeColor=Color.White;
@@ -131,6 +147,8 @@ sealed class App : Form
     {
         s.Action=action.SelectedIndex;
         s.Repeat=repeat.Checked;
+        s.Smooth=smooth.Checked;
+        s.Travel=(int)travel.Value;
         s.Delay=(int)delay.Value;
         s.Tolerance=(int)tolerance.Value;
         try
@@ -251,10 +269,33 @@ sealed class App : Form
     void Stop()
     {
         timer.Stop();
+        moving=false;
+        timer.Interval=50;
         if (scanner!=null) scanner.Dispose();
         scanner=null;
         RefreshState();
         if (WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal;
+    }
+
+    void CompleteMatch(Point point)
+    {
+        Desktop.Act(point,s.Action,moving);
+        moving=false;
+        timer.Interval=50;
+        trigger.Completed(clock.ElapsedMilliseconds,s.Delay);
+        feedback.Text=string.Format("{0}   ·   ({1}, {2})   ·   Matches {3}",action.Text,point.X,point.Y,++count);
+    }
+
+    void AdvanceMovement()
+    {
+        long now=clock.ElapsedMilliseconds;
+        if (arrivedAt < 0)
+        {
+            Desktop.Move(Desktop.Interpolate(origin,destination,now-started,s.Travel));
+            if (now-started >= s.Travel) arrivedAt=now;
+        }
+        // Let the destination receive mouse-move and hover events before clicking.
+        else if (now-arrivedAt >= 60) CompleteMatch(destination);
     }
 
     void Tick(object sender,EventArgs args)
@@ -264,13 +305,18 @@ sealed class App : Form
         { Stop(); feedback.Text="Stopped because the app overlaps the scan area."; return; }
         try
         {
+            if (moving) { AdvanceMovement(); return; }
             Point? p=scanner.Scan(Color.FromArgb(s.Colour),s.Tolerance);
             if (!trigger.Ready(p.HasValue,s.Repeat,clock.ElapsedMilliseconds,s.Delay)) return;
-            Desktop.Act(p.Value,s.Action);
-            feedback.Text=string.Format("{0}   ·   ({1}, {2})   ·   Matches {3}",action.Text,p.Value.X,p.Value.Y,++count);
+            if (!s.Smooth || s.Action==4) { CompleteMatch(p.Value); return; }
+            origin=Cursor.Position;
+            destination=p.Value;
+            started=clock.ElapsedMilliseconds;
+            arrivedAt=-1;
+            moving=true;
+            timer.Interval=15;
+            feedback.Text="Moving to the match…";
         }
         catch (Exception ex) { Stop(); feedback.Text=ex.Message; }
     }
 }
-
-

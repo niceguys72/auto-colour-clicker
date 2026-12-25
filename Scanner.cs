@@ -68,6 +68,8 @@ sealed class Trigger
 {
     bool latched;
     long next;
+    public void Completed(long now, int delay) { next = now + delay; }
+
     public bool Ready(bool found, bool repeat, long now, int delay)
     {
         if (!found) latched = false;

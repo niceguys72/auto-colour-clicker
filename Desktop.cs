@@ -37,10 +37,25 @@ static class Desktop
 
     internal static int InputSize { get { return Marshal.SizeOf(typeof(Input)); } }
 
-    public static void Act(Point p, int action)
+    public static Point Interpolate(Point start, Point end, long elapsed, int duration)
+    {
+        double t = Math.Min(1.0, Math.Max(0.0, (double)elapsed / duration));
+        double eased = t * t * (3 - 2 * t);
+        return new Point(start.X + (int)Math.Round((end.X - start.X) * eased),
+                         start.Y + (int)Math.Round((end.Y - start.Y) * eased));
+    }
+
+    public static void Move(Point point)
+    {
+        if (!SetCursorPos(point.X, point.Y))
+            throw new Exception("Cannot move the pointer.");
+    }
+
+    public static void Act(Point p, int action, bool arrived)
     {
         if (action == 4) return;
-        if (!SetCursorPos(p.X, p.Y) || Cursor.Position != p)
+        if (!arrived) Move(p);
+        if (Cursor.Position != p)
             throw new Exception("Cannot reach target.");
         if (action == 3) return;
         uint down = action == 1 ? 8u : 2u;
@@ -165,5 +180,3 @@ sealed class Selector : Form
         g.DrawString(label,Font,Brushes.White,x+12,y+10);
     }
 }
-
-
