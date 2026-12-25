@@ -267,9 +267,10 @@ sealed class App : Form
             Point? p=scanner.Scan(Color.FromArgb(s.Colour),s.Tolerance);
             if (!trigger.Ready(p.HasValue,s.Repeat,clock.ElapsedMilliseconds,s.Delay)) return;
             Desktop.Act(p.Value,s.Action);
-            feedback.Text=string.Format("{0}   ·   ({1}, {2})   ·   {3} matches",action.Text,p.Value.X,p.Value.Y,++count);
+            feedback.Text=string.Format("{0}   ·   ({1}, {2})   ·   Matches {3}",action.Text,p.Value.X,p.Value.Y,++count);
         }
         catch (Exception ex) { Stop(); feedback.Text=ex.Message; }
     }
 }
+
 

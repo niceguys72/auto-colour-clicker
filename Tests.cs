@@ -10,6 +10,7 @@ class Tests
 
     static void Main()
     {
+        Check(Desktop.InputSize == (IntPtr.Size == 8 ? 40 : 28));
         using (var image = new Bitmap(9, 5))
         {
             Color target = Color.FromArgb(255, 2, 70);
@@ -30,3 +31,4 @@ class Tests
         Console.WriteLine("Pixel matching and trigger tests passed.");
     }
 }
+

@@ -17,6 +17,12 @@ static class Desktop
     struct Input
     {
         public uint type;
+        public Mouse mouse;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Mouse
+    {
         public int x, y;
         public uint data, flags, time;
         public UIntPtr extra;
@@ -29,6 +35,8 @@ static class Desktop
         SetProcessDPIAware();
     }
 
+    internal static int InputSize { get { return Marshal.SizeOf(typeof(Input)); } }
+
     public static void Act(Point p, int action)
     {
         if (action == 4) return;
@@ -38,8 +46,8 @@ static class Desktop
         uint down = action == 1 ? 8u : 2u;
         var events = new Input[action == 2 ? 4 : 2];
         for (int i = 0; i < events.Length; i++)
-            events[i].flags = down << (i % 2);
-        if (SendInput((uint)events.Length, events, Marshal.SizeOf(typeof(Input))) != events.Length)
+            events[i].mouse.flags = down << (i % 2);
+        if (SendInput((uint)events.Length, events, InputSize) != events.Length)
             throw new Exception("Windows blocked the click.");
     }
 }
@@ -157,3 +165,5 @@ sealed class Selector : Form
         g.DrawString(label,Font,Brushes.White,x+12,y+10);
     }
 }
+
+
