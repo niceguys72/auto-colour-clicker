@@ -1,16 +1,36 @@
-﻿# Auto Colour Clicker
+# Auto Colour Clicker
 
 A standalone Windows desktop utility that watches a rectangle of visible screen pixels and acts on a matching colour.
 
-## Run
+**[Download the Windows app](https://github.com/niceguys72/auto-colour-clicker/releases/latest/download/AutoColourClicker.exe)** · [Release notes](https://github.com/niceguys72/auto-colour-clicker/releases)
+
+No installer is needed. To upgrade, close the previous app and run the new executable. Saved preferences carry over.
+
+![Auto Colour Clicker with a green target, 300 ms travel and a custom F9 shortcut](preview.png)
+
+## Quick start
 
 Launch **AutoColourClicker.exe**. The app starts stopped.
 
 1. Choose **Pick colour**. Move the magnifier over the pixel and left-click.
 2. Choose **Select area** and drag around the part of the desktop to watch. Esc or right-click cancels either tool.
 3. Choose **Left click**, **Right click**, **Double click**, **Move pointer**, or **Detect only**. Try Detect only first to check the reported coordinates.
-4. Click the **F8** button to record another key or combination, such as Ctrl+F9. Esc cancels recording. The shortcut is global while the app is open.
-5. Press the shortcut to start. Press it again to stop. If the window covers the selected area it minimises on start and returns on stop.
+4. Keep **Smooth movement** enabled to glide to the match. Try **500 ms** if the target needs more time to react.
+5. Click the **F8** button to record another key or combination, such as Ctrl+F9. Esc cancels recording. The shortcut is global while the app is open.
+6. Press the shortcut to start. Press it again to stop. If the window covers the selected area it minimises on start and returns on stop.
+
+## Pointer movement
+
+| Setting | Behaviour |
+| --- | --- |
+| Smooth movement (default) | The pointer accelerates and slows down over the selected travel time, then waits about 60 ms before clicking. |
+| Travel time | Choose 100–3000 ms. The default is 300 ms. |
+| Smooth movement off | Move directly to the pixel and act immediately. |
+| Cooldown | Minimum wait after each completed action before starting another. |
+
+Press the global shortcut during movement to cancel the pending click. The pointer stays where it stopped. **Detect only** never moves the pointer.
+
+The destination is fixed when the scan finds a match. If the target moves or disappears during travel, the click can land on whatever occupies that spot. Use shorter travel times for changing screens. Apps that block synthetic input may still ignore clicks.
 
 ## Matching
 
