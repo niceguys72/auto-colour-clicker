@@ -1,0 +1,159 @@
+﻿using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+static class Desktop
+{
+    [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+    [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
+    [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr window, int id);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern uint SendInput(uint count, Input[] events, int size);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Input
+    {
+        public uint type;
+        public int x, y;
+        public uint data, flags, time;
+        public UIntPtr extra;
+    }
+
+    public static void EnableScaling()
+    {
+        try { if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return; }
+        catch (EntryPointNotFoundException) { }
+        SetProcessDPIAware();
+    }
+
+    public static void Act(Point p, int action)
+    {
+        if (action == 4) return;
+        if (!SetCursorPos(p.X, p.Y) || Cursor.Position != p)
+            throw new Exception("Cannot reach target.");
+        if (action == 3) return;
+        uint down = action == 1 ? 8u : 2u;
+        var events = new Input[action == 2 ? 4 : 2];
+        for (int i = 0; i < events.Length; i++)
+            events[i].flags = down << (i % 2);
+        if (SendInput((uint)events.Length, events, Marshal.SizeOf(typeof(Input))) != events.Length)
+            throw new Exception("Windows blocked the click.");
+    }
+}
+
+sealed class Selector : Form
+{
+    readonly Bitmap snapshot;
+    readonly bool picking;
+    Point start, current;
+    bool dragging;
+    public Rectangle Area;
+    public Color Sample;
+
+    public Selector(bool picking)
+    {
+        this.picking = picking;
+        StartPosition = FormStartPosition.Manual;
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        TopMost = true;
+        DoubleBuffered = true;
+        Cursor = Cursors.Cross;
+        Bounds = SystemInformation.VirtualScreen;
+        snapshot = new Bitmap(Width, Height);
+        using (var g = Graphics.FromImage(snapshot))
+            g.CopyFromScreen(Location, Point.Empty, Size);
+        current = PointToClient(Cursor.Position);
+        Font = new Font("Segoe UI", 11);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && snapshot != null) snapshot.Dispose();
+        base.Dispose(disposing);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.Escape) DialogResult = DialogResult.Cancel;
+    }
+
+    Rectangle Selection()
+    {
+        return Rectangle.FromLTRB(Math.Min(start.X,current.X), Math.Min(start.Y,current.Y),
+            Math.Max(start.X,current.X)+1, Math.Max(start.Y,current.Y)+1);
+    }
+
+    Point Limit(Point p)
+    {
+        return new Point(Math.Max(0, Math.Min(Width-1,p.X)), Math.Max(0, Math.Min(Height-1,p.Y)));
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        current = Limit(e.Location);
+        Invalidate();
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        if (e.Button == MouseButtons.Right) { DialogResult = DialogResult.Cancel; return; }
+        if (e.Button != MouseButtons.Left) return;
+        dragging = true;
+        Capture = true;
+        start = current = Limit(e.Location);
+    }
+
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        if (!dragging || e.Button != MouseButtons.Left) return;
+        current = Limit(e.Location);
+        Sample = snapshot.GetPixel(current.X,current.Y);
+        Area = Selection();
+        Area.Offset(Location);
+        DialogResult = DialogResult.OK;
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.DrawImageUnscaled(snapshot, 0, 0);
+        string label = "Drag to select    ·    Esc cancels";
+        if (!picking)
+        {
+            using (var shade = new SolidBrush(Color.FromArgb(105, 12, 18, 30)))
+                g.FillRectangle(shade, ClientRectangle);
+            if (dragging)
+            {
+                Rectangle r = Selection();
+                g.DrawImage(snapshot,r,r,GraphicsUnit.Pixel);
+                g.DrawRectangle(Pens.Aquamarine,r);
+                label = r.Width + " × " + r.Height + " px    ·    Esc cancels";
+            }
+        }
+        int w = 272, h = picking ? 126 : 42;
+        var screen = RectangleToClient(Screen.FromPoint(PointToScreen(current)).Bounds);
+        int x = current.X + w + 20 < screen.Right ? current.X + 18 : current.X - w - 18;
+        int y = current.Y + h + 20 < screen.Bottom ? current.Y + 18 : current.Y - h - 18;
+        using (var dark = new SolidBrush(Color.FromArgb(20,29,45)))
+            g.FillRectangle(dark,x,y,w,h);
+        if (picking)
+        {
+            Color c = snapshot.GetPixel(current.X,current.Y);
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.DrawImage(snapshot,new Rectangle(x+11,y+11,104,104),
+                new Rectangle(current.X-6,current.Y-6,13,13),GraphicsUnit.Pixel);
+            g.DrawRectangle(Pens.Black,x+58,y+58,9,9);
+            g.DrawRectangle(Pens.White,x+59,y+59,7,7);
+            using (var sample = new SolidBrush(c)) g.FillRectangle(sample,x+130,y+16,116,24);
+            label = "#" + (c.ToArgb() & 0xffffff).ToString("X6") + "\nClick to pick\nEsc cancels";
+            x += 118;
+            y += 36;
+        }
+        g.DrawString(label,Font,Brushes.White,x+12,y+10);
+    }
+}
