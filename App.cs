@@ -85,6 +85,7 @@ sealed class App : Form
         }
         catch { s = new Settings(); }
         Text = "Auto Colour Clicker";
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -93,7 +94,8 @@ sealed class App : Form
         ClientSize = new Size(480,632);
         BackColor = Color.FromArgb(244,246,251);
         ForeColor = ink;
-        Caption(this,Text,24,19,330,24,true);
+        Caption(this,Text,24,19,242,24,true);
+        Caption(this,"v"+Application.ProductVersion,270,21,80,13,false);
         status = Caption(this,"IDLE",358,20,98,12,true);
         status.TextAlign = ContentAlignment.MiddleCenter;
         status.BackColor = pale;
