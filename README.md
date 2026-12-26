@@ -6,7 +6,7 @@ A standalone Windows desktop utility that watches a rectangle of visible screen 
 
 No installer is needed. To upgrade, close the previous app and run the new executable. Saved preferences carry over.
 
-![Auto Colour Clicker with a green target, 300 ms travel and a custom F9 shortcut](preview.png)
+![Auto Colour Clicker v1.2.1 with Repeat while visible enabled, a 0 ms cooldown, Smart teleport and a 200 ms hover time](preview.png)
 
 ## Quick start
 
