@@ -302,6 +302,7 @@ sealed class App : Form
         Desktop.Act(point,s.Action,moving);
         moving=false;
         timer.Interval=50;
+        scanner.Completed();
         trigger.Completed(clock.ElapsedMilliseconds,s.Delay);
         feedback.Text=string.Format("{0}   ·   ({1}, {2})   ·   Matches {3}",action.Text,point.X,point.Y,++count);
     }
