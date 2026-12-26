@@ -15,7 +15,7 @@ Launch **AutoColourClicker.exe**. The app starts stopped.
 1. Choose **Pick colour**. Move the magnifier over the pixel and left-click.
 2. Choose **Select area** and drag around the part of the desktop to watch. Esc or right-click cancels either tool.
 3. Choose **Left click**, **Right click**, **Double click**, **Move pointer**, or **Detect only**. Try Detect only first to check the reported coordinates.
-4. Keep **Smooth movement** enabled to glide to the match. Try **500 ms** if the target needs more time to react.
+4. For an instant jump with a small nudge, clear **Smooth movement** and check **Smart teleport**. Start with **200 ms** of hover time.
 5. Click the **F8** button to record another key or combination, such as Ctrl+F9. Esc cancels recording. The shortcut is global while the app is open.
 6. Press the shortcut to start. Press it again to stop. If the window covers the selected area it minimises on start and returns on stop.
 
@@ -25,9 +25,10 @@ Launch **AutoColourClicker.exe**. The app starts stopped.
 | --- | --- |
 | Smooth movement (default) | The pointer accelerates and slows down over the selected travel time, then waits at the target before clicking. |
 | Send mouse events (default) | Sends relative Windows mouse movement events during travel, with an absolute correction if needed. Turn this off for the original cursor positioning method. |
-| Hover time | Wait 0–3000 ms after arrival before clicking (default 200 ms). Moving away during this wait cancels the click and stops scanning. |
+| Hover time | Wait 0-3000 ms after arrival before clicking (default 200 ms). Moving away during this wait cancels the click and stops scanning. |
 | Travel time | Choose 100â€“3000 ms. The default is 300 ms. |
-| Smooth movement off | Move directly to the pixel and act immediately. |
+| Smart teleport (optional) | With Smooth movement off, this checkbox replaces Send mouse events. Jump to the match, nudge sideways, return to the matched pixel and wait for Hover time before clicking. The nudge varies with Windows pointer speed. |
+| Both movement options off | Jump to the match and act immediately without waiting. |
 | Cooldown | Minimum wait after each completed action before starting another. |
 
 Press the global shortcut during movement to cancel the pending click. The pointer stays where it stopped. **Detect only** never moves the pointer.
@@ -36,9 +37,9 @@ The destination is fixed when the scan finds a match. If the target moves or dis
 
 ### If a target only responds after hovering
 
-Choose **Move pointer** first, enable **Smooth movement** and **Send mouse events**, and set travel time to 300 ms. Focus the target window and use the global shortcut to start scanning. Check whether the target highlights. Stop scanning before changing settings.
+Choose **Move pointer** first, clear **Smooth movement** and enable **Smart teleport**. Focus the target window and use the global shortcut to start scanning. Check whether the target highlights. Stop scanning before changing settings.
 
-If the highlight appears, choose **Left click** and try 200–400 ms of hover time. Keep the window focused and the pointer unlocked. If the target never highlights, adding a longer delay alone may not help. The application may ignore simulated mouse events.
+If the highlight appears, choose **Left click** and try 200-400 ms of hover time. Keep the window focused and the pointer unlocked. If the target never highlights, adding a longer delay alone may not help. The application may ignore simulated mouse events.
 
 ## Matching
 
