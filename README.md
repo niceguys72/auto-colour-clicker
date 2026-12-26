@@ -6,7 +6,7 @@ A standalone Windows desktop utility that watches a rectangle of visible screen 
 
 No installer is needed. To upgrade, close the previous app and run the new executable. Saved preferences carry over.
 
-![Auto Colour Clicker v1.2.1 with Repeat while visible enabled, a 0 ms cooldown, Smart teleport and a 200 ms hover time](preview.png)
+![Auto Colour Clicker v1.3.0 with Repeat while visible enabled, a 0 ms cooldown, Smart teleport and a 200 ms hover time](preview.png)
 
 ## Quick start
 
@@ -43,7 +43,11 @@ If the highlight appears, choose **Left click** and try 200-400 ms of hover time
 
 ## Matching
 
-The scan runs about every 50 ms after a short startup delay. RGB tolerance is the maximum difference allowed in each channel. Zero requires an exact match. When several pixels match, the app chooses the matching pixel closest to the centre of the rectangle.
+The scan runs about every 50 ms after a short startup delay. RGB tolerance is the maximum difference allowed in each channel. Zero requires an exact match. Each connected patch of matching pixels is a target. The clicker aims at a matching pixel nearest the centre of that patch. Hollow shapes therefore get a click on the coloured ring.
+
+**Preview** freezes the screen, outlines the selected rectangle in mint and marks the detected aim points with yellow rings (up to 1,000). Press Esc or click to close. If a circle has no marker, check the rectangle and try increasing RGB tolerance slightly. If unrelated objects get markers, narrow the selection or lower the tolerance.
+
+For several circles at once, enable **Repeat while visible**. The scanner visits separate patches in the order their first pixels appear from top to bottom and left to right, then wraps around. It rescans before choosing the next target, so disappearing circles drop out. Touching patches of the same colour count as one target.
 
 By default the app acts once and waits until a scan finds no matching pixels before it can trigger again. Enable **Repeat while visible** for repeated actions. Cooldown is the minimum time between actions in milliseconds, including after a colour reappears.
 

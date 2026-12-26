@@ -108,6 +108,19 @@ sealed class Selector : Form
     readonly bool picking;
     Point start, current;
     bool dragging;
+    bool preview;
+    readonly System.Collections.Generic.List<Point> marks=new System.Collections.Generic.List<Point>();
+
+    public void Preview(Rectangle bounds, Color target, int tolerance)
+    {
+        preview=true;
+        bounds.Offset(-Left,-Top);
+        Area=bounds;
+        using (var crop=snapshot.Clone(bounds,System.Drawing.Imaging.PixelFormat.Format32bppRgb))
+            new Targets(bounds.Size).Find(crop,target,tolerance,delegate(Point p) {
+                if (marks.Count<1000) marks.Add(Point.Add(p,new Size(bounds.Location)));
+            });
+    }
     public Rectangle Area;
     public Color Sample;
 
@@ -158,7 +171,7 @@ sealed class Selector : Form
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
-        if (e.Button == MouseButtons.Right) { DialogResult = DialogResult.Cancel; return; }
+        if (preview || e.Button == MouseButtons.Right) { DialogResult = DialogResult.Cancel; return; }
         if (e.Button != MouseButtons.Left) return;
         dragging = true;
         Capture = true;
@@ -184,7 +197,22 @@ sealed class Selector : Form
         {
             using (var shade = new SolidBrush(Color.FromArgb(105, 12, 18, 30)))
                 g.FillRectangle(shade, ClientRectangle);
-            if (dragging)
+            if (preview)
+            {
+                Rectangle box=Area;
+                g.DrawImage(snapshot,box,box,GraphicsUnit.Pixel);
+                g.DrawRectangle(Pens.Aquamarine,box.X,box.Y,box.Width-1,box.Height-1);
+                using (var outline=new Pen(Color.Black,4))
+                using (var ring=new Pen(Color.Yellow,2))
+                    foreach (Point p in marks)
+                    {
+                        g.DrawEllipse(outline,p.X-9,p.Y-9,18,18);
+                        g.DrawEllipse(ring,p.X-9,p.Y-9,18,18);
+                        g.FillRectangle(Brushes.Yellow,p.X-1,p.Y-1,3,3);
+                    }
+                label=(marks.Count==1000 ? "1000+" : marks.Count.ToString())+" targets   ·   Esc to close";
+            }
+            else if (dragging)
             {
                 Rectangle r = Selection();
                 g.DrawImage(snapshot,r,r,GraphicsUnit.Pixel);

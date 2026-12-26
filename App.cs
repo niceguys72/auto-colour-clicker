@@ -108,7 +108,8 @@ sealed class App : Form
         swatch = Place(options,new Panel(),20,47,32,32);
         colour = Caption(options,"",62,47,185,16,false);
         Press(options,"Pick colour",274,44,138,delegate { SelectTarget(true); });
-        Caption(options,"Scan area",18,91,200,14,true);
+        Caption(options,"Scan area",18,91,120,14,true);
+        Press(options,"Preview",153,86,100,delegate { SelectTarget(false,true); });
         area = Caption(options,"",18,127,250,14,false);
         Press(options,"Select area",274,124,138,delegate { SelectTarget(false); });
         Caption(options,"On match",18,174,170,14,true);
@@ -242,8 +243,11 @@ sealed class App : Form
         base.WndProc(ref msg);
     }
 
-    async void SelectTarget(bool pick)
+    async void SelectTarget(bool pick, bool preview=false)
     {
+        if (preview && (s.Colour==0 || s.Area.Width<=0 || s.Area.Height<=0 ||
+            !SystemInformation.VirtualScreen.Contains(s.Area)))
+        { feedback.Text="Pick a colour and select a valid area first."; return; }
         recording=false;
         selecting=true;
         Hide();
@@ -252,7 +256,12 @@ sealed class App : Form
         {
             await System.Threading.Tasks.Task.Delay(220);
             using (var overlay = new Selector(pick))
-                if (overlay.ShowDialog()==DialogResult.OK)
+                if (preview)
+                {
+                    overlay.Preview(s.Area,Color.FromArgb(s.Colour),(int)tolerance.Value);
+                    overlay.ShowDialog();
+                }
+                else if (overlay.ShowDialog()==DialogResult.OK)
                 {
                     if (pick) { Color sample = overlay.Sample; s.Colour=sample.ToArgb(); }
                     else s.Area=overlay.Area;
