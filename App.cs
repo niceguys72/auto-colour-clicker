@@ -119,8 +119,8 @@ sealed class App : Form
         tolerance = Place(options,new NumericUpDown {Maximum=255,Value=Math.Max(0,Math.Min(255,s.Tolerance))},276,209,136,30);
         repeat = Place(options,new CheckBox {Text="Repeat while visible",Checked=s.Repeat},20,269,230,30);
         Caption(options,"Cooldown (ms)",274,241,145,14,true);
-        delay = Place(options,new NumericUpDown {Minimum=100,Maximum=60000,Increment=100,
-            Value=Math.Max(100,Math.Min(60000,s.Delay))},276,273,136,30);
+        delay = Place(options,new NumericUpDown {Minimum=0,Maximum=60000,Increment=1,
+            Value=Math.Max(0,Math.Min(60000,s.Delay))},276,273,136,30);
         smooth = Place(options,new CheckBox {Text="Smooth movement",Checked=s.Smooth},20,333,230,30);
         Caption(options,"Travel time (ms)",274,305,150,14,true);
         travel = Place(options,new NumericUpDown {Minimum=100,Maximum=3000,Increment=50,

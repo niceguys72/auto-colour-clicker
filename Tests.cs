@@ -38,6 +38,13 @@ class Tests
         Check(t.Ready(true, true, 1300, 500));
         t.Completed(1800,500);
         Check(!t.Ready(true,true,2200,500));
+        var fast = new Trigger();
+        Check(fast.Ready(true,true,0,0));
+        fast.Completed(10,0);
+        Check(fast.Ready(true,true,10,0));
+        fast.Completed(10,25);
+        Check(!fast.Ready(true,true,34,25));
+        Check(fast.Ready(true,true,35,25));
         Console.WriteLine("Pixel matching and trigger tests passed.");
     }
 }

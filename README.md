@@ -29,7 +29,7 @@ Launch **AutoColourClicker.exe**. The app starts stopped.
 | Travel time | Choose 100–3000 ms. The default is 300 ms. |
 | Smart teleport (optional) | With Smooth movement off, this checkbox replaces Send mouse events. Jump to the match, nudge sideways, return to the matched pixel and wait for Hover time before clicking. The nudge varies with Windows pointer speed. |
 | Both movement options off | Jump to the match and act immediately without waiting. |
-| Cooldown | Minimum wait after each completed action before starting another. |
+| Cooldown | Choose 0 to 60,000 ms in 1 ms steps. At 0 ms the next scan can trigger immediately after an action finishes. Scan, movement and hover timing still apply. |
 
 Press the global shortcut during movement to cancel the pending click. The pointer stays where it stopped. **Detect only** never moves the pointer.
 
