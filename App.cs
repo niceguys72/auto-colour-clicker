@@ -13,6 +13,7 @@ public class Settings
     public int Delay = 500;
     public bool Repeat;
     public bool Smooth = true;
+    public bool SmartTeleport;
     public int Travel = 300;
     public bool MouseEvents = true;
     public int Hover = 200;
@@ -38,7 +39,8 @@ sealed class App : Form
     long started, arrivedAt;
     bool moving;
     ComboBox action;
-    CheckBox repeat, smooth, events;
+    CheckBox repeat, smooth, events, smart;
+    int nudgePhase;
     bool recording, registered, selecting;
     int count;
 
@@ -124,16 +126,21 @@ sealed class App : Form
         travel = Place(options,new NumericUpDown {Minimum=100,Maximum=3000,Increment=50,
             Value=Math.Max(100,Math.Min(3000,s.Travel))},276,337,136,30);
         events = Place(options,new CheckBox {Text="Send mouse events",Checked=s.MouseEvents},20,395,230,30);
+        smart = Place(options,new CheckBox {Text="Smart teleport",Checked=s.SmartTeleport},20,395,230,30);
         Caption(options,"Hover time (ms)",274,367,152,14,true);
         hover = Place(options,new NumericUpDown {Minimum=0,Maximum=3000,Increment=50,
             Value=Math.Max(0,Math.Min(3000,s.Hover))},276,399,136,30);
         EventHandler updateMovement = delegate {
             smooth.Enabled=action.SelectedIndex!=4;
             travel.Enabled=smooth.Enabled && smooth.Checked;
+            events.Visible=smooth.Checked;
             events.Enabled=travel.Enabled;
-            hover.Enabled=travel.Enabled && action.SelectedIndex!=3;
+            smart.Visible=!smooth.Checked;
+            smart.Enabled=smooth.Enabled && !smooth.Checked;
+            hover.Enabled=action.SelectedIndex<3 && (smooth.Checked || smart.Checked);
         };
         smooth.CheckedChanged += updateMovement;
+        smart.CheckedChanged += updateMovement;
         action.SelectedIndexChanged += updateMovement;
         updateMovement(null,EventArgs.Empty);
         Caption(options,"Global toggle key",18,447,222,15,true);
@@ -158,6 +165,7 @@ sealed class App : Form
         s.Action=action.SelectedIndex;
         s.Repeat=repeat.Checked;
         s.Smooth=smooth.Checked;
+        s.SmartTeleport=smart.Checked;
         s.Travel=(int)travel.Value;
         s.MouseEvents=events.Checked;
         s.Hover=(int)hover.Value;
@@ -298,11 +306,39 @@ sealed class App : Form
         feedback.Text=string.Format("{0}   ·   ({1}, {2})   ·   Matches {3}",action.Text,point.X,point.Y,++count);
     }
 
+    void AdvanceTeleport()
+    {
+        // Separate the jump, small relative motion and return across timer ticks.
+        Point current=Cursor.Position;
+        if (Math.Abs(current.X-destination.X)>16 || Math.Abs(current.Y-destination.Y)>16)
+            throw new Exception("Pointer moved away. Click cancelled.");
+        switch (nudgePhase++)
+        {
+            case 0:
+                if (current!=destination) throw new Exception("Cannot reach target.");
+                int direction=destination.X+4 < Screen.FromPoint(destination).Bounds.Right ? 1 : -1;
+                Desktop.SendMovement(new Point(destination.X+4*direction,destination.Y),false);
+                break;
+            case 1:
+                Desktop.SendMovement(destination,false);
+                break;
+            case 2:
+                // Pointer acceleration can leave a small residual offset.
+                if (current!=destination) Desktop.SendMovement(destination,true);
+                break;
+            default:
+                if (current!=destination) throw new Exception("Cannot return to target.");
+                arrivedAt=clock.ElapsedMilliseconds;
+                break;
+        }
+    }
+
     void AdvanceMovement()
     {
         long now=clock.ElapsedMilliseconds;
         if (arrivedAt < 0)
         {
+            if (!s.Smooth) { AdvanceTeleport(); return; }
             long elapsed=now-started;
             Point next=Desktop.Interpolate(origin,destination,elapsed,s.Travel);
             if (s.MouseEvents)
@@ -332,13 +368,18 @@ sealed class App : Form
             if (moving) { AdvanceMovement(); return; }
             Point? p=scanner.Scan(Color.FromArgb(s.Colour),s.Tolerance);
             if (!trigger.Ready(p.HasValue,s.Repeat,clock.ElapsedMilliseconds,s.Delay)) return;
-            if (!s.Smooth || s.Action==4) { CompleteMatch(p.Value); return; }
+            if ((!s.Smooth && !s.SmartTeleport) || s.Action==4) { CompleteMatch(p.Value); return; }
             origin=Cursor.Position;
             destination=p.Value;
             started=clock.ElapsedMilliseconds;
             arrivedAt=-1;
             moving=true;
             timer.Interval=15;
+            if (!s.Smooth)
+            {
+                nudgePhase=0;
+                Desktop.Move(destination);
+            }
             feedback.Text="Moving to the match…";
         }
         catch (Exception ex) { Stop(); feedback.Text=ex.Message; }
